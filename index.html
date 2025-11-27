@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pemesanan Restoran</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            display: none;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .example {
+            background-color: #fff8dc;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .order-history {
+            margin-top: 40px;
+            padding: 20px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+        }
+        .order-item {
+            background-color: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sistem Pemesanan Restoran</h1>
+        <form id="orderForm">
+            <div class="form-group">
+                <label for="message">Pesan Pemesanan:</label>
+                <textarea id="message" rows="6" placeholder="Contoh:&#10;Nama: Sari&#10;Alamat: Jl Merpati No 5&#10;Ayam Geprek 2&#10;Es Teh 2"></textarea>
+                <div class="example">
+                    <strong>Format pesan:</strong> Nama: [nama], Alamat: [alamat], [item] [jumlah]
+                </div>
+            </div>
+            <button type="submit" id="submitBtn">Proses Pesanan</button>
+        </form>
+        
+        <div class="loading" id="loading">
+            <p>Memproses pesanan...</p>
+        </div>
+        
+        <div id="error" class="error"></div>
+        
+        <div id="result" class="result"></div>
+        
+    </div>
+
+    <script>
+        document.getElementById('orderForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const message = document.getElementById('message').value.trim();
+            const submitBtn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            const error = document.getElementById('error');
+
+            if (!message) {
+                error.textContent = 'Silakan masukkan pesan pemesanan';
+                return;
+            }
+
+            // Sembunyikan pesan error dan tampilkan loading
+            error.textContent = '';
+            loading.style.display = 'block';
+            result.style.display = 'none';
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/process_order', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    result.innerHTML = `
+                        <h3>Hasil Proses Pesanan:</h3>
+                        <p><strong>Nama:</strong> ${data.customer_name || 'Tidak disebutkan'}</p>
+                        <p><strong>Alamat:</strong> ${data.address || 'Tidak disebutkan'}</p>
+                        <p><strong>Items:</strong> ${JSON.stringify(data.items, null, 2)}</p>
+                        <p><strong>Status:</strong> ${data.status}</p>
+                        <p><strong>ETA:</strong> ${data.eta} menit</p>
+
+                        <h4>Log Proses:</h4>
+                        <ul>
+                            ${data.logs.map(log => `<li>${log}</li>`).join('')}
+                        </ul>
+                    `;
+                    result.style.display = 'block';
+                } else {
+                    error.textContent = data.error || 'Terjadi kesalahan saat memproses pesanan';
+                }
+            } catch (err) {
+                error.textContent = 'Kesalahan jaringan: ' + err.message;
+            } finally {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
